@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { taskNames } from '../../data';
+import type { Task } from '@/types/task.types';
 
-let tasks: any[] = [];
+let tasks: Task[] = [];
 
 function generateTasks(limit: number) {
   const phases = ['Design', 'Development', 'Testing', 'Deployment'];
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const limit = parseInt(searchParams.get('limit') || '20', 10);
   if (!tasks.length || tasks.length < limit) {
-    tasks = generateTasks(limit);
+    tasks = generateTasks(limit) as Task[];
   }
   return NextResponse.json(tasks.slice(0, limit));
 }

@@ -19,8 +19,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-
-
+import type { Task } from "@/types/task.types";
 
 const STATUS_OPTIONS = [
   { value: "Todo", label: "Todo" },
@@ -35,7 +34,7 @@ const PRIORITY_OPTIONS = [
   { value: "Low", label: "Low" },
 ];
 
-export default function TaskPage({allTasks}: { allTasks: {}[]}) {
+export default function TaskPage({ allTasks }: { allTasks: Task[] }) {
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [tasks, setTasks] = React.useState(allTasks);
@@ -47,7 +46,7 @@ export default function TaskPage({allTasks}: { allTasks: {}[]}) {
         task.assignee.toLowerCase().includes(search.toLowerCase()))
   );
 
-  const handleStatusChange = (id: number, value: string) => {
+  const handleStatusChange = (id: number, value: Task["status"]) => {
     setTasks((prev) =>
       prev.map((task) =>
         task.id === id ? { ...task, status: value } : task
@@ -55,7 +54,7 @@ export default function TaskPage({allTasks}: { allTasks: {}[]}) {
     );
   };
 
-  const handlePriorityChange = (id: number, value: string) => {
+  const handlePriorityChange = (id: number, value: Task["priority"]) => {
     setTasks((prev) =>
       prev.map((task) =>
         task.id === id ? { ...task, priority: value } : task
@@ -119,25 +118,39 @@ export default function TaskPage({allTasks}: { allTasks: {}[]}) {
           <TableBody>
             {filteredTasks.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
                   No tasks found.
                 </TableCell>
               </TableRow>
             ) : (
               filteredTasks.map((task) => (
-                <TableRow key={task.id} className="hover:bg-muted/50 transition-colors">
+                <TableRow
+                  key={task.id}
+                  className="hover:bg-muted/50 transition-colors"
+                >
                   <TableCell>
                     <Checkbox />
                   </TableCell>
                   <TableCell className="font-medium">{task.name}</TableCell>
                   <TableCell>
-                    <Select value={task.status} onValueChange={(v) => handleStatusChange(task.id, v)}>
-                      <SelectTrigger className={cn("w-32", {
-                        "bg-accent text-accent-foreground": task.status === "Blocked",
-                        "bg-primary/10 text-primary": task.status === "In Progress",
-                        "bg-muted text-muted-foreground": task.status === "Todo",
-                        "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300": task.status === "Done",
-                      })}>
+                    <Select
+                      value={task.status}
+                      onValueChange={(v) => handleStatusChange(task.id, v as Task["status"])}
+                    >
+                      <SelectTrigger
+                        className={cn("w-32", {
+                          "bg-accent text-accent-foreground":
+                            task.status === "Blocked",
+                          "bg-primary/10 text-primary":
+                            task.status === "In Progress",
+                          "bg-muted text-muted-foreground": task.status === "Todo",
+                          "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300":
+                            task.status === "Done",
+                        })}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -150,12 +163,18 @@ export default function TaskPage({allTasks}: { allTasks: {}[]}) {
                     </Select>
                   </TableCell>
                   <TableCell>
-                    <Select value={task.priority} onValueChange={(v) => handlePriorityChange(task.id, v)}>
-                      <SelectTrigger className={cn("w-28", {
-                        "bg-destructive text-white": task.priority === "High",
-                        "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300": task.priority === "Medium",
-                        "bg-muted text-muted-foreground": task.priority === "Low",
-                      })}>
+                    <Select
+                      value={task.priority}
+                      onValueChange={(v) => handlePriorityChange(task.id, v as Task["priority"])}
+                    >
+                      <SelectTrigger
+                        className={cn("w-28", {
+                          "bg-destructive text-white": task.priority === "High",
+                          "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300":
+                            task.priority === "Medium",
+                          "bg-muted text-muted-foreground": task.priority === "Low",
+                        })}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
