@@ -26,7 +26,7 @@ function generateTasks(limit: number) {
 }
 
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
+  const { searchParams } = req.nextUrl;
   const limit = parseInt(searchParams.get('limit') || '20', 10);
   if (!tasks.length || tasks.length < limit) {
     tasks = generateTasks(limit) as Task[];
