@@ -39,6 +39,8 @@ export default function TaskPage({ allTasks }: { allTasks: Task[] }) {
     const [statusFilter, setStatusFilter] = React.useState("all");
     const [tasks, setTasks] = React.useState(allTasks);
     const [scrolled, setScrolled] = React.useState(false);
+    const [editingId, setEditingId] = React.useState<number | null>(null);
+    const [editingValue, setEditingValue] = React.useState("");
     const mainRef = React.useRef<HTMLDivElement>(null);
 
     React.useEffect(() => {
@@ -62,27 +64,55 @@ export default function TaskPage({ allTasks }: { allTasks: Task[] }) {
                 task.assignee.toLowerCase().includes(search.toLowerCase()))
     );
 
-    const handleStatusChange = (id: number, value: Task["status"]) => {
-        setTasks((prev) =>
-            prev.map((task) =>
-                task.id === id ? { ...task, status: value } : task
-            )
-        );
+    const updateTaskInState = (id: number, update: Partial<Task>) => {
+        setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...update } : task)));
     };
 
-    const handlePriorityChange = (id: number, value: Task["priority"]) => {
-        setTasks((prev) =>
-            prev.map((task) =>
-                task.id === id ? { ...task, priority: value } : task
-            )
-        );
+    const updateTaskAPI = async (id: number, update: Partial<Task>) => {
+        const res = await fetch("/api/tasks", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, ...update }),
+        });
+        if (!res.ok) throw new Error("Failed to update task");
+        return res.json();
+    };
+
+    const handleNameDoubleClick = (id: number, name: string) => {
+        setEditingId(id);
+        setEditingValue(name);
+    };
+    const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setEditingValue(e.target.value);
+    };
+    const handleNameBlurOrEnter = async (id: number) => {
+        if (editingValue.trim().length > 2) {
+            updateTaskInState(id, { name: editingValue });
+            await updateTaskAPI(id, { name: editingValue });
+        }
+        setEditingId(null);
+        setEditingValue("");
+    };
+    const handleNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "Enter") {
+            (e.target as HTMLInputElement).blur();
+        } else if (e.key === "Escape") {
+            setEditingId(null);
+            setEditingValue("");
+        }
+    };
+
+    const handleStatusChange = async (id: number, value: Task["status"]) => {
+        updateTaskInState(id, { status: value });
+        await updateTaskAPI(id, { status: value });
+    };
+    const handlePriorityChange = async (id: number, value: Task["priority"]) => {
+        updateTaskInState(id, { priority: value });
+        await updateTaskAPI(id, { priority: value });
     };
 
     return (
-        <main
-            ref={mainRef}
-            className="pb-20"
-        >
+        <main ref={mainRef} className="pb-20">
             <header
                 className={cn(`px-4 flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8 sticky top-0 pt-10 z-40 bg-card pb-5 transition-all duration-300`, {
                     "border-b shadow-md":scrolled,
@@ -142,23 +172,30 @@ export default function TaskPage({ allTasks }: { allTasks: Task[] }) {
                     <TableBody>
                         {filteredTasks.length === 0 ? (
                             <TableRow>
-                                <TableCell
-                                    colSpan={7}
-                                    className="text-center text-muted-foreground py-8"
-                                >
+                                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                                     No tasks found.
                                 </TableCell>
                             </TableRow>
                         ) : (
                             filteredTasks.map((task) => (
-                                <TableRow
-                                    key={task.id}
-                                    className="hover:bg-muted/50 transition-colors"
-                                >
+                                <TableRow key={task.id} className="hover:bg-muted/50 transition-colors">
                                     <TableCell>
                                         <Checkbox />
                                     </TableCell>
-                                    <TableCell className="font-medium">{task.name}</TableCell>
+                                    <TableCell className="font-medium" onDoubleClick={() => handleNameDoubleClick(task.id, task.name)}>
+                                        {editingId === task.id ? (
+                                            <Input
+                                                autoFocus
+                                                value={editingValue}
+                                                onChange={handleNameChange}
+                                                onBlur={() => handleNameBlurOrEnter(task.id)}
+                                                onKeyDown={(e) => handleNameKeyDown(e)}
+                                                className="w-full"
+                                            />
+                                        ) : (
+                                            task.name
+                                        )}
+                                    </TableCell>
                                     <TableCell>
                                         <Select
                                             value={task.status}
@@ -166,13 +203,10 @@ export default function TaskPage({ allTasks }: { allTasks: Task[] }) {
                                         >
                                             <SelectTrigger
                                                 className={cn("w-32", {
-                                                    "bg-accent text-accent-foreground":
-                                                        task.status === "Blocked",
-                                                    "bg-primary/10 text-primary":
-                                                        task.status === "In Progress",
+                                                    "bg-accent text-accent-foreground": task.status === "Blocked",
+                                                    "bg-primary/10 text-primary": task.status === "In Progress",
                                                     "bg-muted text-muted-foreground": task.status === "Todo",
-                                                    "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300":
-                                                        task.status === "Done",
+                                                    "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300": task.status === "Done",
                                                 })}
                                             >
                                                 <SelectValue />
@@ -194,8 +228,7 @@ export default function TaskPage({ allTasks }: { allTasks: Task[] }) {
                                             <SelectTrigger
                                                 className={cn("w-28", {
                                                     "bg-destructive text-white": task.priority === "High",
-                                                    "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300":
-                                                        task.priority === "Medium",
+                                                    "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300": task.priority === "Medium",
                                                     "bg-muted text-muted-foreground": task.priority === "Low",
                                                 })}
                                             >
